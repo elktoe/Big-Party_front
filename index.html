@@ -1,60 +1,212 @@
-<!-- html comment syntax  -->
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Big HAM Party</title>
-  <link rel="stylesheet" href="/static/css/style.css">
-  <style> h1 { color: teal; } button { padding: 2px 4px; } </style>
+  <link rel="stylesheet" href="static/css/style.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 1rem;
+      font-family: system-ui, sans-serif;
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+    main { max-width: 32rem; margin: 0 auto; text-align: center; }
+    h1 { color: teal; font-size: clamp(1.75rem, 7vw, 2.75rem); margin-bottom: 0.25rem; }
+    .tagline { margin-top: 0; opacity: 0.8; }
+    img { max-width: 100%; height: auto; border-radius: 0.75rem; margin: 1rem 0; }
+    form { text-align: left; margin-top: 1.5rem; }
+    .field, button {
+      font: inherit;
+      font-size: 1rem;          /* under 16px makes iPhones zoom in */
+      min-height: 44px;         /* comfortable thumb target */
+      padding: 0.75rem 1rem;
+      border-radius: 0.5rem;
+      width: 100%;
+    }
+    .field { border: 1px solid #888; margin-bottom: 0.5rem; }
+    button { border: 0; background: #222; color: #fff; cursor: pointer; margin-bottom: 0.5rem; }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    .show-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; }
+    .error { color: #b00020; min-height: 1.5rem; }
+    .hidden { display: none; }
+    .devtools { margin: 2rem 0 1rem; text-align: left; }
+  </style>
 </head>
-  
+
 <body>
-  <h1>Welcome to Our Event</h1>
-  <p>RSVP coming soon.</p>
-</body>
+  <main>
+    <h1>Big HAM Party</h1>
 
+    <!-- SCREEN 1: locked. Only put things here you're happy for anyone to see. -->
+    <section id="locked" class="hidden">
+      <p class="tagline">Something special is coming.</p>
+      <!-- Optional teaser image (add the file to an images folder first):
+      <img src="images/teaser.jpg" alt="Save the date teaser">
+      -->
+      <p>This site is just for our invited guests. Enter the password from your invitation.</p>
 
-<button id="btn">Ask the backend to say Hello!</button>
-<p id="out">^click the button!</p>
+      <form id="login-form">
+        <input id="pw" class="field" type="password" placeholder="Password"
+               autocomplete="current-password" required>
+        <label class="show-row">
+          <input id="show-pw" type="checkbox"> Show password
+        </label>
+        <button id="submit-btn" type="submit">Enter</button>
+      </form>
+      <p id="login-msg" class="error" role="alert"></p>
+    </section>
 
-<button id="time-btn">What time is it?</button>
-<p id="time-out"></p>
+    <!-- SCREEN 2: unlocked. Real content arrives from the backend. -->
+    <section id="private" class="hidden">
+      <h2>Welcome to Our Event</h2>
+      <p id="event-details"></p>
+      <p>RSVP coming soon.</p>
 
+      <details class="devtools">
+        <summary>Backend test buttons (delete these later)</summary>
+        <button id="btn">Ask the backend to say Hello!</button>
+        <p id="out">^click the button!</p>
+        <button id="time-btn">What time is it?</button>
+        <p id="time-out"></p>
+      </details>
 
+      <button id="logout-btn" type="button">Log out</button>
+    </section>
+  </main>
 
-<script>
-  
-  const API_URL = "https://bigparty.onrender.com";
+  <script>
+    // Local testing talks to your computer; everywhere else talks to Render.
+    const API_URL =
+      location.hostname === "127.0.0.1" || location.hostname === "localhost"
+        ? "http://127.0.0.1:8000"
+        : "https://bigparty.onrender.com";
 
-  /*  const API_URL = "http://127.0.0.1:8000";
+    const TOKEN_KEY = "bigparty_token";
 
-  Define is async function for both features (i.e, buttons)
-  Writing it once means you don't copy/paste the same block for 
-  every new feature
-  3 inputs: 
-      path=URL; field=JSON obj to read; output=where to write the output
-  */
-  async function loadInto(path, field, outputId) 
-    {
+    const lockedSection = document.getElementById("locked");
+    const privateSection = document.getElementById("private");
+    const form = document.getElementById("login-form");
+    const pwInput = document.getElementById("pw");
+    const showPw = document.getElementById("show-pw");
+    const submitBtn = document.getElementById("submit-btn");
+    const msg = document.getElementById("login-msg");
+
+    // Saving the token (try/catch because some browsers block storage)
+    function getToken() { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } }
+    function saveToken(t) { try { localStorage.setItem(TOKEN_KEY, t); } catch {} }
+    function clearToken() { try { localStorage.removeItem(TOKEN_KEY); } catch {} }
+
+    // Switching screens by adding/removing the "hidden" class
+    function showLocked() {
+      privateSection.classList.add("hidden");
+      lockedSection.classList.remove("hidden");
+    }
+    function showPrivate() {
+      lockedSection.classList.add("hidden");
+      privateSection.classList.remove("hidden");
+    }
+
+    function setBusy(busy) {
+      submitBtn.disabled = busy;
+      submitBtn.textContent = busy ? "Checking..." : "Enter";
+    }
+
+    // One helper that attaches the token to every request
+    async function api(path, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      const token = getToken();
+      if (token) headers["Authorization"] = "Bearer " + token;
+      const res = await fetch(API_URL + path, { ...options, headers });
+      if (res.status === 401 && token) { clearToken(); showLocked(); }  // expired or bad token
+      return res;
+    }
+
+    // Ask the backend for the protected content
+    async function loadPrivate() {
+      try {
+        const res = await api("/details");
+        if (!res.ok) return false;
+        const data = await res.json();
+        document.getElementById("event-details").textContent = data.details;
+        showPrivate();
+        return true;
+      } catch (err) {
+        console.error(err);
+        return false;
+      }
+    }
+
+    // When the guest submits the password
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();          // stop the browser reloading the page
+      msg.textContent = "";
+      setBusy(true);
+      try {
+        const res = await api("/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: pwInput.value }),
+        });
+        if (res.status === 401) {
+          msg.textContent = "That password didn't work. Check your invitation and try again.";
+          return;
+        }
+        if (!res.ok) {
+          msg.textContent = "Something went wrong. Please try again.";
+          return;
+        }
+        const data = await res.json();
+        saveToken(data.token);
+        pwInput.value = "";
+        const ok = await loadPrivate();
+        if (!ok) msg.textContent = "You're in, but the page didn't load. Please refresh.";
+      } catch (err) {
+        console.error(err);
+        msg.textContent = "Couldn't reach the server. Please try again in a moment.";
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    showPw.addEventListener("change", () => {
+      pwInput.type = showPw.checked ? "text" : "password";
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      clearToken();
+      showLocked();
+    });
+
+    // Your test buttons, now using the same api() helper.
+    //   path = URL to call; field = JSON key to read; outputId = where to write it
+    async function loadInto(path, field, outputId) {
       const out = document.getElementById(outputId);
       try {
-        const res = await fetch(API_URL + path);
+        const res = await api(path);
         const data = await res.json();
         out.textContent = data[field];
-        } 
-      catch (err) 
-          {out.textContent = "Could not reach the backend.";
-          console.error(err);
-         }
+      } catch (err) {
+        out.textContent = "Could not reach the backend.";
+        console.error(err);
+      }
     }
-//  ()=> is a small function that runs when the button is clicked
-  document.getElementById("btn").addEventListener("click",  () => {
-    loadInto("/hello", "message", "out"); 
+    document.getElementById("btn").addEventListener("click", () => {
+      loadInto("/hello", "message", "out");
+    });
+    document.getElementById("time-btn").addEventListener("click", () => {
+      loadInto("/time", "time", "time-out");
     });
 
-  document.getElementById("time-btn").addEventListener("click", () => {
-    loadInto("/time", "time", "time-out");
-    });
-</script>
-
-<html>
+    // On page load: try a saved token, otherwise show the locked screen
+    if (getToken()) {
+      loadPrivate().then((ok) => { if (!ok) showLocked(); });
+    } else {
+      showLocked();
+    }
+  </script>
+</body>
+</html>
