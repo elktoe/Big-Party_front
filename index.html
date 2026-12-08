@@ -7,33 +7,35 @@
   <link rel="stylesheet" href="static/css/style.css">
   <style>
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 1rem;
-      font-family: system-ui, sans-serif;
-      font-size: 1rem;
-      line-height: 1.5;
-    }
+    body { margin: 0; padding: 1rem; font-family: system-ui, sans-serif; font-size: 1rem; line-height: 1.5; }
     main { max-width: 32rem; margin: 0 auto; text-align: center; }
     h1 { color: teal; font-size: clamp(1.75rem, 7vw, 2.75rem); margin-bottom: 0.25rem; }
     .tagline { margin-top: 0; opacity: 0.8; }
     img { max-width: 100%; height: auto; border-radius: 0.75rem; margin: 1rem 0; }
     form { text-align: left; margin-top: 1.5rem; }
     .field, button {
-      font: inherit;
-      font-size: 1rem;          /* under 16px makes iPhones zoom in */
-      min-height: 44px;         /* comfortable thumb target */
-      padding: 0.75rem 1rem;
-      border-radius: 0.5rem;
-      width: 100%;
+      font: inherit; font-size: 1rem; min-height: 44px;
+      padding: 0.75rem 1rem; border-radius: 0.5rem; width: 100%;
     }
     .field { border: 1px solid #888; margin-bottom: 0.5rem; }
+    textarea.field { resize: vertical; }
     button { border: 0; background: #222; color: #fff; cursor: pointer; margin-bottom: 0.5rem; }
     button:disabled { opacity: 0.6; cursor: wait; }
     .show-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; }
     .error { color: #b00020; min-height: 1.5rem; }
-    .hidden { display: none; }
-    .devtools { margin: 2rem 0 1rem; text-align: left; }
+    .hidden { display: none !important; }
+
+    /* RSVP */
+    #rsvp { text-align: left; margin-top: 2rem; }
+    #rsvp h2, #rsvp h3 { text-align: center; }
+    .muted { opacity: 0.75; }
+    .notice { background: #eef6f6; border-radius: 0.5rem; padding: 0.75rem 1rem; }
+    .person { border: 1px solid #ccc; border-radius: 0.75rem; padding: 0.5rem 1rem 1rem; margin: 1rem 0; }
+    .person legend { font-weight: 600; padding: 0 0.5rem; }
+    .choice { display: block; padding: 0.4rem 0; }
+    .choice input { margin-right: 0.5rem; }
+    .block { display: block; margin: 0.75rem 0 0.25rem; }
+    #summary { padding-left: 1.25rem; }
   </style>
 </head>
 
@@ -44,42 +46,65 @@
     <!-- SCREEN 1: locked. Only put things here you're happy for anyone to see. -->
     <section id="locked" class="hidden">
       <p class="tagline">Something special is coming.</p>
-      <!-- Optional teaser image (add the file to an images folder first):
+            <!-- Optional teaser image (add the file to an images folder first):
       <img src="images/teaser.jpg" alt="Save the date teaser">
       -->
       <p>This site is just for our invited guests. Enter the password from your invitation.</p>
-
       <form id="login-form">
         <input id="pw" class="field" type="password" placeholder="Password"
                autocomplete="current-password" required>
-        <label class="show-row">
-          <input id="show-pw" type="checkbox"> Show password
-        </label>
+        <label class="show-row"><input id="show-pw" type="checkbox"> Show password</label>
         <button id="submit-btn" type="submit">Enter</button>
       </form>
       <p id="login-msg" class="error" role="alert"></p>
     </section>
 
-    <!-- SCREEN 2: unlocked. Real content arrives from the backend. -->
+    <!-- SCREEN 2: unlocked -->
     <section id="private" class="hidden">
       <h2>Welcome to Our Event</h2>
       <p id="event-details"></p>
-      <p>RSVP coming soon.</p>
 
-      <details class="devtools">
-        <summary>Backend test buttons (delete these later)</summary>
-        <button id="btn">Ask the backend to say Hello!</button>
-        <p id="out">^click the button!</p>
-        <button id="time-btn">What time is it?</button>
-        <p id="time-out"></p>
-      </details>
+      <section id="rsvp">
+        <h2>RSVP</h2>
+        <p class="muted">Please RSVP by <span id="deadline-text"></span>.</p>
+
+        <!-- Step 1: find the household -->
+        <div id="rsvp-lookup">
+          <p>Enter the email address your invitation was sent to, and we'll find your household.</p>
+          <form id="lookup-form">
+            <input id="lookup-input" class="field" type="email" placeholder="Email address"
+                   autocomplete="email" required>
+            <button id="lookup-btn" type="submit">Find my invitation</button>
+          </form>
+          <p id="lookup-msg" class="error" role="alert"></p>
+        </div>
+
+        <!-- Step 2: the form (built by JavaScript) -->
+        <div id="rsvp-form-wrap" class="hidden">
+          <form id="rsvp-form" novalidate></form>
+          <p id="rsvp-msg" class="error" role="alert"></p>
+        </div>
+
+        <!-- Step 3: confirmation -->
+        <div id="rsvp-done" class="hidden">
+          <h3>Thank you!</h3>
+          <p>Your RSVP has been saved. You can come back to change it anytime before the deadline.</p>
+          <ul id="summary"></ul>
+          <button id="change-btn" type="button">Change my answers</button>
+        </div>
+      </section>
 
       <button id="logout-btn" type="button">Log out</button>
     </section>
   </main>
 
   <script>
-    // Local testing talks to your computer; everywhere else talks to Render.
+    // ===== Edit these =====
+    const CONFIG = {
+      contact: "Sam or Haydn's phone number or email",
+      deadlineText: "May 7, 2027",
+    };
+
     const API_URL =
       location.hostname === "127.0.0.1" || location.hostname === "localhost"
         ? "http://127.0.0.1:8000"
@@ -87,6 +112,7 @@
 
     const TOKEN_KEY = "bigparty_token";
 
+    // ----- Page elements -----
     const lockedSection = document.getElementById("locked");
     const privateSection = document.getElementById("private");
     const form = document.getElementById("login-form");
@@ -95,20 +121,29 @@
     const submitBtn = document.getElementById("submit-btn");
     const msg = document.getElementById("login-msg");
 
-    // Saving the token (try/catch because some browsers block storage)
+    const lookupBox = document.getElementById("rsvp-lookup");
+    const lookupForm = document.getElementById("lookup-form");
+    const lookupInput = document.getElementById("lookup-input");
+    const lookupBtn = document.getElementById("lookup-btn");
+    const lookupMsg = document.getElementById("lookup-msg");
+    const formWrap = document.getElementById("rsvp-form-wrap");
+    const rsvpForm = document.getElementById("rsvp-form");
+    const rsvpMsg = document.getElementById("rsvp-msg");
+    const doneBox = document.getElementById("rsvp-done");
+    const summaryList = document.getElementById("summary");
+
+    document.getElementById("deadline-text").textContent = CONFIG.deadlineText;
+
+    const show = (node) => node.classList.remove("hidden");
+    const hide = (node) => node.classList.add("hidden");
+
+    // ----- Login token -----
     function getToken() { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } }
     function saveToken(t) { try { localStorage.setItem(TOKEN_KEY, t); } catch {} }
     function clearToken() { try { localStorage.removeItem(TOKEN_KEY); } catch {} }
 
-    // Switching screens by adding/removing the "hidden" class
-    function showLocked() {
-      privateSection.classList.add("hidden");
-      lockedSection.classList.remove("hidden");
-    }
-    function showPrivate() {
-      lockedSection.classList.add("hidden");
-      privateSection.classList.remove("hidden");
-    }
+    function showLocked() { hide(privateSection); show(lockedSection); }
+    function showPrivate() { hide(lockedSection); show(privateSection); }
 
     function setBusy(busy) {
       submitBtn.disabled = busy;
@@ -121,11 +156,19 @@
       const token = getToken();
       if (token) headers["Authorization"] = "Bearer " + token;
       const res = await fetch(API_URL + path, { ...options, headers });
-      if (res.status === 401 && token) { clearToken(); showLocked(); }  // expired or bad token
+      if (res.status === 401 && token) { clearToken(); showLocked(); }
       return res;
     }
 
-    // Ask the backend for the protected content
+    // Reads the friendly message the backend sends with an error
+    async function errorText(res, fallback) {
+      try {
+        const body = await res.json();
+        if (typeof body.detail === "string") return body.detail;
+      } catch {}
+      return fallback;
+    }
+
     async function loadPrivate() {
       try {
         const res = await api("/details");
@@ -140,9 +183,9 @@
       }
     }
 
-    // When the guest submits the password
+    // ----- Password form -----
     form.addEventListener("submit", async (e) => {
-      e.preventDefault();          // stop the browser reloading the page
+      e.preventDefault();
       msg.textContent = "";
       setBusy(true);
       try {
@@ -155,10 +198,11 @@
           msg.textContent = "That password didn't work. Check your invitation and try again.";
           return;
         }
-        if (!res.ok) {
-          msg.textContent = "Something went wrong. Please try again.";
+        if (res.status === 429) {
+          msg.textContent = "Too many attempts. Please wait a few minutes and try again.";
           return;
         }
+        if (!res.ok) { msg.textContent = "Something went wrong. Please try again."; return; }
         const data = await res.json();
         saveToken(data.token);
         pwInput.value = "";
@@ -176,29 +220,236 @@
       pwInput.type = showPw.checked ? "text" : "password";
     });
 
-    document.getElementById("logout-btn").addEventListener("click", () => {
-      clearToken();
-      showLocked();
+    // ----- RSVP -----
+    let household = null;      // what the backend told us about this household
+    let currentEmail = "";
+
+    // Small helper for building page elements safely (text is never treated as HTML)
+    function el(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [key, value] of Object.entries(props)) {
+        if (key === "class") node.className = value;
+        else if (key === "text") node.textContent = value;
+        else node[key] = value;
+      }
+      for (const child of children) if (child) node.append(child);
+      return node;
+    }
+
+    function resetRsvp() {
+      household = null;
+      currentEmail = "";
+      lookupInput.value = "";
+      lookupMsg.textContent = "";
+      rsvpMsg.textContent = "";
+      rsvpForm.replaceChildren();
+      summaryList.replaceChildren();
+      show(lookupBox); hide(formWrap); hide(doneBox);
+    }
+
+    function mealLabel(value) {
+      const found = household.meal_options.find((m) => m.value === value);
+      return found ? found.label : value;
+    }
+
+    // Step 1: look up the household by email
+    lookupForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      lookupMsg.textContent = "";
+      lookupBtn.disabled = true;
+      try {
+        const email = lookupInput.value.trim();
+        const res = await api("/rsvp/lookup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+        if (res.status === 404) {
+          lookupMsg.textContent =
+            "We couldn't find that email. Check the spelling, or try another address you might have used. " +
+            "Still stuck? Contact us at " + CONFIG.contact + ".";
+          return;
+        }
+        if (!res.ok) {
+          lookupMsg.textContent = await errorText(res, "Something went wrong. Please try again.");
+          return;
+        }
+        household = await res.json();
+        currentEmail = email;
+        renderForm();
+      } catch (err) {
+        console.error(err);
+        lookupMsg.textContent = "We couldn't reach the server. Please check your connection and try again.";
+      } finally {
+        lookupBtn.disabled = false;
+      }
     });
 
-    // Your test buttons, now using the same api() helper.
-    //   path = URL to call; field = JSON key to read; outputId = where to write it
-    async function loadInto(path, field, outputId) {
-      const out = document.getElementById(outputId);
-      try {
-        const res = await api(path);
-        const data = await res.json();
-        out.textContent = data[field];
-      } catch (err) {
-        out.textContent = "Could not reach the backend.";
-        console.error(err);
+    // Step 2: build the form for this household
+    function personFieldset(a, i) {
+      const isChild = a.slot_type === "child";
+      const isPlusOne = a.slot_type === "plus_one";
+      let legend = a.name || (isPlusOne ? "Your guest" : "Child");
+      if (isChild && a.name) legend += " (child)";
+      const fs = el("fieldset", { class: "person" }, el("legend", { text: legend }));
+
+      if (!a.name_locked) {
+        fs.append(el("input", {
+          type: "text", class: "field", id: "name-" + i, maxLength: 80, value: a.name,
+          autocomplete: "off",
+          placeholder: isChild ? "Child's name" : "Your guest's full name",
+        }));
       }
+
+      for (const [value, text] of [["yes", "Yes, joyfully accepts"], ["no", "No, regretfully declines"]]) {
+        fs.append(el("label", { class: "choice" },
+          el("input", { type: "radio", name: "att-" + i, value, checked: a.attending === value }),
+          text));
+      }
+
+      const mealWrap = el("div");
+      if (isChild) {
+        mealWrap.append(el("p", { class: "muted", text: "Kids' meal (chosen for you)" }));
+      } else {
+        const select = el("select", { class: "field", id: "meal-" + i });
+        select.append(el("option", { value: "", text: "Choose a meal..." }));
+        for (const m of household.meal_options) {
+          select.append(el("option", { value: m.value, text: m.label, selected: a.meal === m.value }));
+        }
+        mealWrap.append(
+          el("label", { class: "block", htmlFor: "meal-" + i, text: "Meal choice" }),
+          select);
+      }
+      fs.append(mealWrap);
+
+      const sync = () => {
+        const choice = fs.querySelector('input[name="att-' + i + '"]:checked');
+        mealWrap.classList.toggle("hidden", !(choice && choice.value === "yes"));
+      };
+      fs.addEventListener("change", sync);
+      sync();
+      return fs;
     }
-    document.getElementById("btn").addEventListener("click", () => {
-      loadInto("/hello", "message", "out");
+
+    function renderForm() {
+      rsvpForm.replaceChildren();
+      rsvpMsg.textContent = "";
+      hide(lookupBox); hide(doneBox); show(formWrap);
+
+      rsvpForm.append(el("h3", { text: "Hi, " + household.household_name + "!" }));
+
+      if (household.closed) {
+        rsvpForm.append(el("p", { class: "notice",
+          text: "RSVPs are now closed. If you need to make a change, please contact us at " + CONFIG.contact + "." }));
+        return;
+      }
+
+      rsvpForm.append(el("p", {
+        text: "Please answer for each person in your household. Anyone in your household can submit this form, " +
+              "and you can come back to change it anytime before the deadline." }));
+      if (household.responded) {
+        rsvpForm.append(el("p", { class: "notice",
+          text: "You've already responded. You can update your answers below. Last updated " + household.updated_at + "." }));
+      }
+      if (household.attendees.some((a) => a.slot_type === "child")) {
+        rsvpForm.append(el("p", { class: "notice", text: "Kids are welcome! A kids' meal will be served." }));
+      }
+
+      household.attendees.forEach((a, i) => rsvpForm.append(personFieldset(a, i)));
+
+      rsvpForm.append(
+        el("p", { class: "muted",
+          text: "If you have any severe food allergies or sensitivities, don't hesitate to contact us at " +
+                CONFIG.contact + "! You can also list them below, with the name of the person they apply to." }),
+        el("label", { class: "block", htmlFor: "message", text: "Anything else we should know?" }),
+        el("textarea", { class: "field", id: "message", rows: 4, maxLength: 1000,
+          value: household.message || "",
+          placeholder: "Food allergies (and who they're for), accessibility needs, song requests, or a note to us." }),
+        el("p", { class: "muted", text: "Need to change who's included in your invitation? Contact us at " + CONFIG.contact + "." }),
+        el("button", { type: "submit", id: "save-btn", text: "Save my RSVP" }));
+    }
+
+    // Step 3: check the answers, then send them
+    rsvpForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      rsvpMsg.textContent = "";
+      const answers = [];
+
+      for (let i = 0; i < household.attendees.length; i++) {
+        const a = household.attendees[i];
+        const checked = rsvpForm.querySelector('input[name="att-' + i + '"]:checked');
+        const nameInput = document.getElementById("name-" + i);
+        const mealSelect = document.getElementById("meal-" + i);
+        const name = nameInput ? nameInput.value.trim() : a.name;
+        const meal = mealSelect ? mealSelect.value : "";
+        const who = name || (a.slot_type === "plus_one" ? "your guest" : "this person");
+
+        if (!checked) { rsvpMsg.textContent = "Please tell us whether " + who + " will be attending."; return; }
+        if (checked.value === "yes" && !name) {
+          rsvpMsg.textContent = "Please enter " + (a.slot_type === "plus_one" ? "your guest's" : "the child's") + " name.";
+          return;
+        }
+        if (checked.value === "yes" && a.slot_type !== "child" && !meal) {
+          rsvpMsg.textContent = "Please choose a meal for " + who + ".";
+          return;
+        }
+        answers.push({ index: i, name, attending: checked.value, meal });
+      }
+
+      const message = document.getElementById("message").value;
+      const saveBtn = document.getElementById("save-btn");
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saving...";
+      try {
+        const res = await api("/rsvp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: currentEmail, attendees: answers, message }),
+        });
+        if (!res.ok) {
+          rsvpMsg.textContent = await errorText(res,
+            "Something went wrong and your RSVP wasn't saved. Please try again, or contact us at " + CONFIG.contact + ".");
+          return;
+        }
+        // Remember the answers locally, so "Change my answers" shows them
+        answers.forEach((ans, i) => {
+          const a = household.attendees[i];
+          a.attending = ans.attending;
+          a.meal = ans.attending === "yes" ? ans.meal : "";
+          if (!a.name_locked) a.name = ans.name;
+        });
+        household.responded = true;
+        household.message = message;
+        household.updated_at = "just now";
+        showDone();
+      } catch (err) {
+        console.error(err);
+        rsvpMsg.textContent = "We couldn't reach the server. Please check your connection and try again.";
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save my RSVP";
+      }
     });
-    document.getElementById("time-btn").addEventListener("click", () => {
-      loadInto("/time", "time", "time-out");
+
+    function showDone() {
+      summaryList.replaceChildren();
+      household.attendees.forEach((a) => {
+        const who = a.name || (a.slot_type === "plus_one" ? "Your guest" : "Child");
+        let text = who + ": not attending";
+        if (a.attending === "yes") {
+          text = who + ": attending, " + (a.slot_type === "child" ? "kids' meal" : mealLabel(a.meal));
+        }
+        summaryList.append(el("li", { text }));
+      });
+      hide(formWrap); hide(lookupBox); show(doneBox);
+    }
+
+    document.getElementById("change-btn").addEventListener("click", renderForm);
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      clearToken();
+      resetRsvp();
+      showLocked();
     });
 
     // On page load: try a saved token, otherwise show the locked screen
