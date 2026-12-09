@@ -1,54 +1,34 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Big HAM Party</title>
+  <meta name="theme-color" content="#3a2845">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;600&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="static/css/style.css">
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; padding: 1rem; font-family: system-ui, sans-serif; font-size: 1rem; line-height: 1.5; }
-    main { max-width: 32rem; margin: 0 auto; text-align: center; }
-    h1 { color: teal; font-size: clamp(1.75rem, 7vw, 2.75rem); margin-bottom: 0.25rem; }
-    .tagline { margin-top: 0; opacity: 0.8; }
-    img { max-width: 100%; height: auto; border-radius: 0.75rem; margin: 1rem 0; }
-    form { text-align: left; margin-top: 1.5rem; }
-    .field, button {
-      font: inherit; font-size: 1rem; min-height: 44px;
-      padding: 0.75rem 1rem; border-radius: 0.5rem; width: 100%;
-    }
-    .field { border: 1px solid #888; margin-bottom: 0.5rem; }
-    textarea.field { resize: vertical; }
-    button { border: 0; background: #222; color: #fff; cursor: pointer; margin-bottom: 0.5rem; }
-    button:disabled { opacity: 0.6; cursor: wait; }
-    .show-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; }
-    .error { color: #b00020; min-height: 1.5rem; }
-    .hidden { display: none !important; }
-
-    /* RSVP */
-    #rsvp { text-align: left; margin-top: 2rem; }
-    #rsvp h2, #rsvp h3 { text-align: center; }
-    .muted { opacity: 0.75; }
-    .notice { background: #eef6f6; border-radius: 0.5rem; padding: 0.75rem 1rem; }
-    .person { border: 1px solid #ccc; border-radius: 0.75rem; padding: 0.5rem 1rem 1rem; margin: 1rem 0; }
-    .person legend { font-weight: 600; padding: 0 0.5rem; }
-    .choice { display: block; padding: 0.4rem 0; }
-    .choice input { margin-right: 0.5rem; }
-    .block { display: block; margin: 0.75rem 0 0.25rem; }
-    #summary { padding-left: 1.25rem; }
-  </style>
 </head>
 
 <body>
-  <main>
-    <h1>Big HAM Party</h1>
+  <header class="banner">
+    <img class="banner-img" src="images/hero2.jpg" alt="" width="1600" height="1000" onerror="this.remove()">
+    <div class="banner-text">
+      <p class="eyebrow">[You're invited]</p>
+      <h1>Big HAM Party</h1>
+      <p class="banner-date"> June 2027 · Elora, Ontario</p>
+    </div>
+    <svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,45 C240,95 480,0 720,32 C960,64 1200,95 1440,38 L1440,80 L0,80 Z"/>
+    </svg>          
+  </header>
 
+  <main>    
     <!-- SCREEN 1: locked. Only put things here you're happy for anyone to see. -->
     <section id="locked" class="hidden">
       <p class="tagline">Something special is coming.</p>
-            <!-- Optional teaser image (add the file to an images folder first):
-      <img src="images/teaser.jpg" alt="Save the date teaser">
-      -->
       <p>This site is just for our invited guests. Enter the password from your invitation.</p>
       <form id="login-form">
         <input id="pw" class="field" type="password" placeholder="Password"
@@ -59,44 +39,124 @@
       <p id="login-msg" class="error" role="alert"></p>
     </section>
 
-    <!-- SCREEN 2: unlocked -->
+  <!-- SCREEN 2: unlocked -->
     <section id="private" class="hidden">
-      <h2>Welcome to Our Event</h2>
-      <p id="event-details"></p>
+      <nav id="tabs" aria-label="Site sections">
+        <a href="#home">Home</a>
+        <a href="#rsvp">RSVP</a>
+        <a href="#story">Our Story</a>
+        <a href="#plan">Itinerary</a>
+      </nav>
 
-      <section id="rsvp">
-        <h2>RSVP</h2>
-        <p class="muted">Please RSVP by <span id="deadline-text"></span>.</p>
+      <!-- HOME -->
+      <section id="tab-home" class="tab-panel">
+        <h2>Welcome</h2>
+        <p class="center muted">[One warm sentence, like "We can't wait to celebrate with you."]</p>
 
-        <!-- Step 1: find the household -->
-        <div id="rsvp-lookup">
-          <p>Enter the email address your invitation was sent to, and we'll find your household.</p>
-          <form id="lookup-form">
-            <input id="lookup-input" class="field" type="email" placeholder="Email address"
-                   autocomplete="email" required>
-            <button id="lookup-btn" type="submit">Find my invitation</button>
-          </form>
-          <p id="lookup-msg" class="error" role="alert"></p>
+        <div class="band"><p id="event-details" class="center"></p></div>
+
+        <div class="cards">
+          <a class="card" href="#story">
+            <img class="arch" data-photo="card-story" alt="[Describe the photo]" loading="lazy"
+                width="600" height="800" onerror="this.style.visibility='hidden'">
+            <h3>Our Story</h3>
+            <p class="muted">[Short teaser]</p>
+          </a>
+          <a class="card" href="#plan">
+            <img class="arch" data-photo="card-plan" alt="[Describe the photo]" loading="lazy"
+                width="600" height="800" onerror="this.style.visibility='hidden'">
+            <h3>Itinerary</h3>
+            <p class="muted">[Short teaser]</p>
+          </a>
+          <a class="card" href="#rsvp">
+            <img class="arch" data-photo="card-rsvp" alt="[Describe the photo]" loading="lazy"
+                width="600" height="800" onerror="this.style.visibility='hidden'">
+            <h3>RSVP</h3>
+            <p class="muted">[Short teaser]</p>
+          </a>
         </div>
-
-        <!-- Step 2: the form (built by JavaScript) -->
-        <div id="rsvp-form-wrap" class="hidden">
-          <form id="rsvp-form" novalidate></form>
-          <p id="rsvp-msg" class="error" role="alert"></p>
-        </div>
-
-        <!-- Step 3: confirmation -->
-        <div id="rsvp-done" class="hidden">
-          <h3>Thank you!</h3>
-          <p>Your RSVP has been saved. You can come back to change it anytime before the deadline.</p>
-          <ul id="summary"></ul>
-          <button id="change-btn" type="button">Change my answers</button>
-        </div>
+        <p class="center"><a class="button-link" href="#rsvp">RSVP now</a></p>
       </section>
 
-      <button id="logout-btn" type="button">Log out</button>
+      <!-- RSVP -->
+      <section id="tab-rsvp" class="tab-panel hidden">
+        <div id="rsvp-box">
+          <h2>RSVP</h2>
+          <p class="muted center">Please RSVP by <span id="deadline-text"></span>.</p>
+
+          <!-- Step 1: find the household -->
+          <div id="rsvp-lookup">
+            <p>Enter the email address your invitation was sent to, and we'll find your household.</p>
+            <form id="lookup-form">
+              <input id="lookup-input" class="field" type="email" placeholder="Email address"
+                    autocomplete="email" required>
+              <button id="lookup-btn" type="submit">Find my invitation</button>
+            </form>
+            <p id="lookup-msg" class="error" role="alert"></p>
+          </div>
+
+          <!-- Step 2: the form (built by JavaScript) -->
+          <div id="rsvp-form-wrap" class="hidden">
+            <form id="rsvp-form" novalidate></form>
+            <p id="rsvp-msg" class="error" role="alert"></p>
+          </div>
+
+          <!-- Step 3: confirmation -->
+          <div id="rsvp-done" class="hidden">
+            <h3>Thank you!</h3>
+            <p>Your RSVP has been saved. You can come back to change it anytime before the deadline.</p>
+            <ul id="summary"></ul>
+            <button id="change-btn" type="button">Change my answers</button>
+          </div>
+        </div>
+      </section>
+        
+      <!-- OUR STORY -->
+      <section id="tab-story" class="tab-panel hidden">
+        <h2>Our Story</h2>
+        <figure>
+          <img class="arch" data-photo="story-1" alt="[Describe the photo]" loading="lazy"
+              width="600" height="800" onerror="this.remove()">
+          <figcaption>[Caption]</figcaption>
+        </figure>
+        <p>[How you met...]</p>
+        <p>[The proposal / the big moment...]</p>
+        <figure>
+          <img data-photo="story-2" alt="[Describe the photo]" loading="lazy"
+              width="1200" height="800" onerror="this.remove()">
+          <figcaption>[Caption]</figcaption>
+        </figure>
+        <p>[What's next...]</p>
+      </section>
+
+      <!-- PLANNING & ITINERARY -->
+      <section id="tab-plan" class="tab-panel hidden">
+        <h2>Planning &amp; Itinerary</h2>
+
+        <h3>The day</h3>
+        <ul class="schedule">
+          <li><time>[4:00 PM]</time><span>[Guests arrive]</span></li>
+          <li><time>[4:30 PM]</time><span>[Ceremony]</span></li>
+          <li><time>[5:30 PM]</time><span>[Cocktail hour]</span></li>
+          <li><time>[7:00 PM]</time><span>[Dinner and dancing]</span></li>
+        </ul>
+
+        <h3>Where</h3>
+        <p>[Venue name and address]. <a href="[maps link]">Open in Maps</a></p>
+
+        <h3>Getting there and where to stay</h3>
+        <p>[Parking, shuttle, hotel blocks, airport info]</p>
+
+        <h3>What to wear</h3>
+        <p>[Dress code and weather notes]</p>
+
+        <h3>Good to know</h3>
+        <p>[Kids, accessibility, gifts, anything else]</p>
     </section>
-  </main>
+
+    <button id="logout-btn" class="outline" type="button">Log out</button>
+  </section>
+</main>
 
   <script>
     // ===== Edit these =====
@@ -143,8 +203,7 @@
     function clearToken() { try { localStorage.removeItem(TOKEN_KEY); } catch {} }
 
     function showLocked() { hide(privateSection); show(lockedSection); }
-    function showPrivate() { hide(lockedSection); show(privateSection); }
-
+    function showPrivate() { hide(lockedSection); show(privateSection); showTab(); }
     function setBusy(busy) {
       submitBtn.disabled = busy;
       submitBtn.textContent = busy ? "Checking..." : "Enter";
@@ -159,7 +218,6 @@
       if (res.status === 401 && token) { clearToken(); showLocked(); }
       return res;
     }
-
     // Reads the friendly message the backend sends with an error
     async function errorText(res, fallback) {
       try {
@@ -169,6 +227,24 @@
       return fallback;
     }
 
+    // ----- Private photos: the backend hands out short-lived links after login -----
+    const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    document.querySelectorAll("img[data-photo]").forEach((img) => { img.src = BLANK; });   // invisible placeholder
+
+    async function loadPhotos() {
+      try {
+        const res = await api("/photo-links");
+        if (!res.ok) return;
+        const links = await res.json();
+        document.querySelectorAll("img[data-photo]").forEach((img) => {
+          const link = links[img.dataset.photo];
+          if (link) img.src = API_URL + link;
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
     async function loadPrivate() {
       try {
         const res = await api("/details");
@@ -176,6 +252,7 @@
         const data = await res.json();
         document.getElementById("event-details").textContent = data.details;
         showPrivate();
+        loadPhotos();
         return true;
       } catch (err) {
         console.error(err);
@@ -452,12 +529,31 @@
       showLocked();
     });
 
+    // ----- Tabs: the part after # in the address picks which panel shows -----
+    const TABS = ["home", "rsvp", "story", "plan"];
+    const tabLinks = document.querySelectorAll("#tabs a");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+
+    function showTab() {
+      const wanted = location.hash.slice(1);
+      const name = TABS.includes(wanted) ? wanted : "home";
+      tabPanels.forEach((p) => p.classList.toggle("hidden", p.id !== "tab-" + name));
+      tabLinks.forEach((a) => {
+        const active = a.getAttribute("href") === "#" + name;
+        a.classList.toggle("active", active);
+        if (active) a.setAttribute("aria-current", "page");
+        else a.removeAttribute("aria-current");
+      });
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", showTab);
     // On page load: try a saved token, otherwise show the locked screen
     if (getToken()) {
       loadPrivate().then((ok) => { if (!ok) showLocked(); });
     } else {
       showLocked();
     }
+
   </script>
 </body>
 </html>
